@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Werbeanalyse Dashboard - Kollaboration + Insights + Matching</title>
+    <title>Werbeanalyse Dashboard - Debug Version</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -17,45 +17,44 @@
         .touch-card:active { transform: scale(0.98); }
         .tab-active { background: #2563eb; color: white; }
         .tab-inactive { background: #e5e7eb; color: #4b5563; }
-
-```
-    /* Custom Slider Styles */
-    input[type="range"] {
-        -webkit-appearance: none;
-        width: 100%;
-        height: 8px;
-        border-radius: 5px;
-        background: linear-gradient(to right, #ef4444 0%, #eab308 50%, #22c55e 100%);
-        outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #2563eb;
-        cursor: pointer;
-        border: 3px solid white;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    }
-    input[type="range"]::-moz-range-thumb {
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #2563eb;
-        cursor: pointer;
-        border: 3px solid white;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    }
-</style>
-```
-
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #ef4444 0%, #eab308 50%, #22c55e 100%);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        #debugLog {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-4 md:p-6">
     <div class="max-w-7xl mx-auto">
 
 ```
+<!-- Debug Console -->
+<div id="debugConsole" class="bg-black text-green-400 rounded-lg p-4 mb-4 font-mono text-xs hidden">
+    <div class="flex justify-between items-center mb-2">
+        <span class="font-bold">🐛 Debug Console</span>
+        <button onclick="document.getElementById('debugConsole').classList.add('hidden')" class="text-red-400 hover:text-red-300">✕</button>
+    </div>
+    <div id="debugLog"></div>
+</div>
+
 <!-- API Key Setup Modal -->
 <div id="apiKeyModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-2xl p-6 md:p-8 max-w-md w-full">
@@ -69,7 +68,7 @@
             class="w-full px-4 py-3 border-2 rounded-lg mb-4 text-sm"
         >
         
-        <div class="flex gap-2">
+        <div class="flex gap-2 mb-4">
             <button id="saveKeyBtn" class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700">
                 Speichern
             </button>
@@ -77,6 +76,10 @@
                 Demo-Modus
             </button>
         </div>
+        
+        <button onclick="document.getElementById('debugConsole').classList.remove('hidden')" class="w-full bg-gray-800 text-white px-4 py-2 rounded-lg text-sm hover:bg-gray-700">
+            🐛 Debug Console zeigen
+        </button>
         
         <p class="text-xs text-gray-500 mt-4">
             <strong>Kein Key?</strong> Im Demo-Modus kannst du alles testen, aber Analysen sind simuliert.
@@ -196,7 +199,7 @@
     <div id="emptyState" class="bg-white rounded-2xl shadow-xl p-12 text-center">
         <div class="text-6xl mb-4">📊</div>
         <h3 class="text-xl font-bold text-gray-600 mb-2">Keine Werbungen</h3>
-        <p class="text-gray-500">Analysiere deine erste Werbung oder importiere Daten von deinem Kollaborations-Partner</p>
+        <p class="text-gray-500">Analysiere deine erste Werbung oder importiere Daten</p>
     </div>
 </div>
 
@@ -209,13 +212,13 @@
             <span>KI-Datenanalyse</span>
         </h3>
         <p class="text-white text-sm mb-4 opacity-90">
-            Stelle der KI Fragen zu deinen Werbedaten oder gib konkrete Analyseaufgaben
+            Stelle der KI Fragen zu deinen Werbedaten
         </p>
         
         <div class="bg-white rounded-lg p-4 mb-3">
             <textarea 
                 id="aiQueryInput" 
-                placeholder="z.B. 'Welche Werbungen haben die meisten Red Flags in der Kategorie Technologie?' oder 'Analysiere die CTR-Performance nach emotionalen Attributen'"
+                placeholder="z.B. 'Welche Werbungen haben die meisten Red Flags?'"
                 class="w-full px-4 py-3 border-2 rounded-lg text-base h-24 resize-none"
             ></textarea>
         </div>
@@ -236,7 +239,6 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <!-- Stats Cards -->
         <div class="bg-white rounded-2xl shadow-xl p-6">
             <h3 class="text-lg font-bold mb-4">📈 Statistiken</h3>
             <div class="space-y-3">
@@ -259,14 +261,12 @@
             </div>
         </div>
 
-        <!-- Top Red Flags -->
         <div class="bg-white rounded-2xl shadow-xl p-6">
             <h3 class="text-lg font-bold mb-4">⚠️ Häufigste Red Flags</h3>
             <div id="topRedFlagsContainer" class="space-y-2"></div>
         </div>
     </div>
 
-    <!-- Charts -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl shadow-xl p-6">
             <h3 class="text-lg font-bold mb-4">📊 Ads pro Kategorie</h3>
@@ -279,58 +279,12 @@
     </div>
 </div>
 
-<!-- Tab: Matching -->
+<!-- Tab: Matching (simplified for now) -->
 <div id="tab-matching" class="tab-content hidden">
-    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
-        <h2 class="text-2xl font-bold mb-2">🎯 Nutzer-Matching Simulator</h2>
-        <p class="text-gray-600 mb-6">Simuliere einen Nutzer durch Bewertung der Attribute. Das System findet die passendsten Werbungen.</p>
-
-        <!-- User Profile Sliders -->
-        <div class="mb-6">
-            <h3 class="text-lg font-bold mb-4">👤 Nutzer-Profil erstellen</h3>
-            
-            <!-- Werte -->
-            <div class="mb-6">
-                <h4 class="font-bold text-gray-700 mb-3 flex items-center gap-2">
-                    <span>💎</span> Werte (0 = unwichtig, 100 = sehr wichtig)
-                </h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="werteSliders"></div>
-            </div>
-
-            <!-- Emotional -->
-            <div class="mb-6">
-                <h4 class="font-bold text-gray-700 mb-3 flex items-center gap-2">
-                    <span>😊</span> Emotionale Präferenzen
-                </h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="emotionalSliders"></div>
-            </div>
-
-            <!-- Ästhetik -->
-            <div class="mb-6">
-                <h4 class="font-bold text-gray-700 mb-3 flex items-center gap-2">
-                    <span>🎨</span> Ästhetische Präferenzen
-                </h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="aesthetikSliders"></div>
-            </div>
-        </div>
-
-        <!-- Match Button -->
-        <button id="matchBtn" class="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-4 rounded-lg font-bold text-lg hover:from-purple-700 hover:to-blue-700 touch-card mb-6">
-            🎯 Passende Werbungen finden
-        </button>
-
-        <!-- Results -->
-        <div id="matchResults" class="hidden">
-            <h3 class="text-xl font-bold mb-4">✨ Beste Matches für dein Profil</h3>
-            <div id="matchResultsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </div>
-
-        <!-- Empty State -->
-        <div id="matchEmptyState" class="text-center py-12">
-            <div class="text-6xl mb-4">🎯</div>
-            <h3 class="text-xl font-bold text-gray-600 mb-2">Bereit zum Matchen?</h3>
-            <p class="text-gray-500">Passe die Schieberegler an und finde die perfekten Werbungen für dein Profil!</p>
-        </div>
+    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 text-center">
+        <div class="text-6xl mb-4">🎯</div>
+        <h2 class="text-2xl font-bold mb-2">Matching Feature</h2>
+        <p class="text-gray-600">Kommt bald...</p>
     </div>
 </div>
 ```
@@ -338,6 +292,20 @@
 </div>
 
 <script>
+    // Debug logging
+    function debugLog(message) {
+        console.log('[DEBUG]', message);
+        const debugLogEl = document.getElementById('debugLog');
+        if (debugLogEl) {
+            const timestamp = new Date().toLocaleTimeString();
+            debugLogEl.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+            debugLogEl.scrollTop = debugLogEl.scrollHeight;
+        }
+    }
+
+    debugLog('🚀 Script gestartet');
+
+    // Global state
     let ads = [];
     let expandedCategories = {};
     let apiKey = null;
@@ -346,31 +314,37 @@
     let categoryChart = null;
     let attributesChart = null;
 
-    // Attribute Framework (vollständige Arrays, keine [...] Abkürzungen)
     const ATTRIBUTES = {
         werte: ['nachhaltigkeit','familie','individualitaet','erfolg_leistung','sicherheit','freiheit','tradition','innovation','gemeinschaft','gesundheit','authentizitaet','luxus','pragmatismus','abenteuer'],
         emotional: ['humor','nostalgie','inspiration','vertrauen','ueberraschung','freude','stolz','neugier','empathie','aufregung','entspannung','rebellion','dringlichkeit','hoffnung'],
         aesthetik: ['minimalistisch','luxurioes','verspielt','professionell','natuerlich','technologisch','vintage','urban','rustikal','elegant','dynamisch','ruhig','kuenstlerisch','dokumentarisch']
     };
 
+    debugLog('✅ Variablen initialisiert');
+
     // Init
     function init() {
+        debugLog('⚙️ Init gestartet');
         loadAds();
         loadApiKey();
-        initMatchingSliders();
+        
         if (!hasShownApiModal) {
+            debugLog('📋 Zeige API Key Modal');
             document.getElementById('apiKeyModal').style.display = 'flex';
         }
         updateUI();
+        debugLog('✅ Init abgeschlossen');
     }
 
     // API Key Management
     function loadApiKey() {
         apiKey = localStorage.getItem('claude_api_key');
+        debugLog(`🔑 API Key geladen: ${apiKey ? 'Ja' : 'Nein'}`);
         updateApiStatus();
     }
 
     function saveApiKey() {
+        debugLog('💾 Speichere API Key');
         const key = document.getElementById('apiKeyInput').value.trim();
         if (key && key.startsWith('sk-ant-')) {
             localStorage.setItem('claude_api_key', key);
@@ -378,19 +352,23 @@
             document.getElementById('apiKeyModal').style.display = 'none';
             hasShownApiModal = true;
             updateApiStatus();
+            debugLog('✅ API Key gespeichert');
             alert('✅ API Key gespeichert! Echte Analysen aktiviert.');
         } else {
+            debugLog('❌ Ungültiger API Key');
             alert('❌ Ungültiger API Key. Muss mit sk-ant- beginnen.');
         }
     }
 
     function skipApiKey() {
+        debugLog('⏭️ API Key übersprungen - Demo-Modus');
         document.getElementById('apiKeyModal').style.display = 'none';
         hasShownApiModal = true;
         alert('ℹ️ Demo-Modus aktiviert. Analysen sind simuliert.');
     }
 
     function showApiKeyModal() {
+        debugLog('📋 Zeige API Key Modal');
         document.getElementById('apiKeyModal').style.display = 'flex';
     }
 
@@ -400,9 +378,11 @@
         if (apiKey) {
             statusEl.textContent = 'API ✓';
             statusDiv.className = 'bg-green-100 px-4 py-2 rounded-lg flex items-center gap-2';
+            debugLog('✅ API Status: Aktiv');
         } else {
             statusEl.textContent = 'Demo';
             statusDiv.className = 'bg-gray-100 px-4 py-2 rounded-lg flex items-center gap-2';
+            debugLog('ℹ️ API Status: Demo');
         }
     }
 
@@ -410,17 +390,27 @@
     function loadAds() {
         const stored = localStorage.getItem('analyzed_ads');
         if (stored) {
-            try { ads = JSON.parse(stored); } catch(e){ ads = []; }
+            try { 
+                ads = JSON.parse(stored);
+                debugLog(`📦 ${ads.length} Ads geladen`);
+            } catch(e){ 
+                ads = [];
+                debugLog('❌ Fehler beim Laden der Ads');
+            }
+        } else {
+            debugLog('ℹ️ Keine gespeicherten Ads');
         }
     }
 
     function saveAds() {
         localStorage.setItem('analyzed_ads', JSON.stringify(ads));
+        debugLog(`💾 ${ads.length} Ads gespeichert`);
         updateUI();
     }
 
     // Tab Navigation
     function switchTab(tab) {
+        debugLog(`📑 Wechsel zu Tab: ${tab}`);
         currentTab = tab;
         document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
         document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -434,86 +424,9 @@
         if (tab === 'list') updateListView();
     }
 
-    // Analyze Ad
-    async function analyzeAd() {
-        const brand = document.getElementById('brand').value.trim();
-        const category = document.getElementById('category').value;
-        const ctr = document.getElementById('ctr').value.trim();
-        const url = document.getElementById('url').value.trim();
-        const description = document.getElementById('description').value.trim();
-
-        if (!description || !category) {
-            alert('❌ Bitte Beschreibung und Kategorie eingeben!');
-            return;
-        }
-
-        const btn = document.getElementById('analyzeBtn');
-        btn.disabled = true;
-        btn.textContent = '⏳ Analysiere...';
-
-        try {
-            let analysis;
-            if (apiKey) {
-                const prompt = `Analysiere die Werbung auf einer Skala -100 bis +100 für alle Attribute. Brand: ${brand}, Kategorie: ${category}, CTR: ${ctr}, Beschreibung: ${description}. Gib als JSON zurück: { "summary": "...", "top_attributes": [...], "red_flags": [...], "attributes": { "werte": {...}, "emotional": {...}, "aesthetik": {...} } }`;
-
-                const response = await fetch('https://api.anthropic.com/v1/messages', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-api-key': apiKey,
-                        'anthropic-version': '2023-06-01'
-                    },
-                    body: JSON.stringify({
-                        model: 'claude-sonnet-4-20250514',
-                        max_tokens: 2000,
-                        messages: [{role: 'user', content: prompt}]
-                    })
-                });
-
-                const data = await response.json();
-                if (data.error) throw new Error(data.error.message || 'API-Fehler');
-                let text = '';
-                if (data.content && Array.isArray(data.content) && data.content[0]) text = data.content[0].text || '';
-                if (!text && data.completion) text = data.completion;
-                const jsonTextMatch = text.match(/\{[\s\S]*\}$/);
-                const jsonText = jsonTextMatch ? jsonTextMatch[0] : text;
-                analysis = JSON.parse(jsonText);
-            } else {
-                analysis = generateDemoAnalysis(category, description);
-            }
-
-            const newAd = {
-                id: Date.now(),
-                brand: brand || 'Unbekannt',
-                category,
-                ctr: ctr || 'N/A',
-                url,
-                description,
-                timestamp: new Date().toLocaleString('de-DE'),
-                analysis
-            };
-
-            ads.unshift(newAd);
-            saveAds();
-
-            document.getElementById('brand').value = '';
-            document.getElementById('category').value = '';
-            document.getElementById('ctr').value = '';
-            document.getElementById('url').value = '';
-            document.getElementById('description').value = '';
-
-            alert('✅ Werbung analysiert und gespeichert!');
-        } catch (error) {
-            console.error(error);
-            alert('❌ Fehler: ' + (error.message || error));
-        } finally {
-            btn.disabled = false;
-            btn.textContent = '🚀 Analysieren';
-        }
-    }
-
     // Generate Demo Analysis
     function generateDemoAnalysis(category, description) {
+        debugLog('🎭 Generiere Demo-Analyse');
         const randomScore = () => Math.floor(Math.random() * 200) - 100;
         const pickRandom = (arr, count) => {
             const shuffled = [...arr].sort(() => 0.5 - Math.random());
@@ -545,120 +458,76 @@
         };
     }
 
-    // KI-Datenanalyse
-    async function performAiAnalysis() {
-        const query = document.getElementById('aiQueryInput').value.trim();
+    // Analyze Ad
+    async function analyzeAd() {
+        debugLog('🔍 analyzeAd() aufgerufen');
         
-        if (!query) {
-            alert('❌ Bitte gib eine Frage oder Aufgabe ein!');
+        const brand = document.getElementById('brand').value.trim();
+        const category = document.getElementById('category').value;
+        const ctr = document.getElementById('ctr').value.trim();
+        const url = document.getElementById('url').value.trim();
+        const description = document.getElementById('description').value.trim();
+
+        debugLog(`Input: Brand="${brand}", Kategorie="${category}", Beschreibung länge=${description.length}`);
+
+        if (!description || !category) {
+            debugLog('❌ Validierung fehlgeschlagen');
+            alert('❌ Bitte Beschreibung und Kategorie eingeben!');
             return;
         }
 
-        if (ads.length === 0) {
-            alert('❌ Keine Werbedaten vorhanden! Analysiere zuerst einige Werbungen.');
-            return;
-        }
-
-        const btn = document.getElementById('aiAnalyzeBtn');
-        const originalText = btn.innerHTML;
+        const btn = document.getElementById('analyzeBtn');
         btn.disabled = true;
-        btn.innerHTML = '<span>⏳</span><span>Analysiere...</span>';
+        btn.textContent = '⏳ Analysiere...';
+        debugLog('⏳ Analyse gestartet');
 
         try {
-            let response;
+            let analysis;
             
-            if (apiKey) {
-                // Echte API-Anfrage
-                const dataContext = JSON.stringify({
-                    total_ads: ads.length,
-                    categories: [...new Set(ads.map(a => a.category))],
-                    sample_ads: ads.slice(0, 10).map(ad => ({
-                        brand: ad.brand,
-                        category: ad.category,
-                        ctr: ad.ctr,
-                        summary: ad.analysis.summary,
-                        top_attributes: ad.analysis.top_attributes,
-                        red_flags: ad.analysis.red_flags
-                    })),
-                    all_ads_summary: ads.map(ad => ({
-                        id: ad.id,
-                        brand: ad.brand,
-                        category: ad.category,
-                        ctr: ad.ctr,
-                        red_flags_count: ad.analysis.red_flags?.length || 0,
-                        top_attributes: ad.analysis.top_attributes
-                    }))
-                });
+            // Immer Demo-Analyse für einfaches Testing
+            debugLog('🎭 Verwende Demo-Analyse');
+            analysis = generateDemoAnalysis(category, description);
 
-                const prompt = `Du bist ein Datenanalyst für Werbedaten. Hier sind die Werbedaten:
+            const newAd = {
+                id: Date.now(),
+                brand: brand || 'Unbekannt',
+                category,
+                ctr: ctr || 'N/A',
+                url,
+                description,
+                timestamp: new Date().toLocaleString('de-DE'),
+                analysis
+            };
 
-${dataContext}
+            debugLog('➕ Füge neue Ad hinzu');
+            ads.unshift(newAd);
+            saveAds();
 
-Nutzeranfrage: ${query}
+            // Clear form
+            document.getElementById('brand').value = '';
+            document.getElementById('category').value = '';
+            document.getElementById('ctr').value = '';
+            document.getElementById('url').value = '';
+            document.getElementById('description').value = '';
 
-Analysiere die Daten und beantworte die Frage präzise und detailliert. Gib konkrete Zahlen, Trends und Insights an.`;
-
-                const apiResponse = await fetch('https://api.anthropic.com/v1/messages', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-api-key': apiKey,
-                        'anthropic-version': '2023-06-01'
-                    },
-                    body: JSON.stringify({
-                        model: 'claude-sonnet-4-20250514',
-                        max_tokens: 4000,
-                        messages: [{role: 'user', content: prompt}]
-                    })
-                });
-
-                const data = await apiResponse.json();
-                if (data.error) throw new Error(data.error.message || 'API-Fehler');
-                
-                if (data.content && Array.isArray(data.content) && data.content[0]) {
-                    response = data.content[0].text;
-                } else if (data.completion) {
-                    response = data.completion;
-                } else {
-                    throw new Error('Unerwartetes Antwortformat');
-                }
-            } else {
-                // Demo-Antwort
-                response = `🤖 Demo-Modus: Dies ist eine simulierte Antwort.
-
-Für deine Anfrage "${query}" würde die KI folgende Analyse durchführen:
-
-📊 Datenübersicht:
-- Gesamt Werbungen: ${ads.length}
-- Kategorien: ${new Set(ads.map(a => a.category)).size}
-- Durchschnittliche Red Flags: ${(ads.reduce((sum, ad) => sum + (ad.analysis.red_flags?.length || 0), 0) / ads.length).toFixed(1)}
-
-💡 Um echte, detaillierte Analysen zu erhalten, aktiviere bitte einen Claude API Key in den Einstellungen.
-
-Die KI könnte dann:
-- Komplexe Muster in deinen Daten erkennen
-- Korrelationen zwischen Attributen und Performance finden
-- Konkrete Empfehlungen für Verbesserungen geben
-- Detaillierte statistische Analysen durchführen`;
-            }
-
-            // Zeige Antwort
-            document.getElementById('aiResponseText').textContent = response;
-            document.getElementById('aiResponseContainer').classList.remove('hidden');
-            document.getElementById('aiResponseContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            debugLog('✅ Analyse erfolgreich!');
+            alert('✅ Werbung analysiert und gespeichert!');
 
         } catch (error) {
+            debugLog(`❌ Fehler: ${error.message}`);
             console.error(error);
-            alert('❌ Fehler bei der KI-Analyse: ' + (error.message || error));
+            alert('❌ Fehler: ' + error.message);
         } finally {
             btn.disabled = false;
-            btn.innerHTML = originalText;
+            btn.textContent = '🚀 Analysieren';
+            debugLog('🏁 Analyse abgeschlossen');
         }
     }
 
     // Delete Ad
     function deleteAd(id) {
         if (confirm('Werbung wirklich löschen?')) {
+            debugLog(`🗑️ Lösche Ad ${id}`);
             ads = ads.filter(ad => ad.id !== id);
             saveAds();
         }
@@ -666,8 +535,9 @@ Die KI könnte dann:
 
     // Clear All
     function clearAllData() {
-        if (confirm('ALLE Werbungen löschen? Dies kann nicht rückgängig gemacht werden!')) {
-            if (confirm('Wirklich sicher? Alle Daten gehen verloren!')) {
+        if (confirm('ALLE Werbungen löschen?')) {
+            if (confirm('Wirklich sicher?')) {
+                debugLog('🗑️ Lösche alle Daten');
                 ads = [];
                 localStorage.removeItem('analyzed_ads');
                 updateUI();
@@ -676,55 +546,9 @@ Die KI könnte dann:
         }
     }
 
-    // Toggle Category
-    function toggleCategory(cat) {
-        expandedCategories[cat] = !expandedCategories[cat];
-        updateListView();
-    }
-
-    // Select Ad
-    function selectAd(id) {
-        const ad = ads.find(a => a.id === id);
-        if (!ad) return;
-
-        document.getElementById('selectedBrand').textContent = ad.brand;
-        document.getElementById('selectedCategory').textContent = ad.category + ' • CTR: ' + ad.ctr;
-        document.getElementById('selectedSummary').textContent = ad.analysis.summary;
-
-        if (ad.analysis.red_flags?.length > 0) {
-            document.getElementById('selectedRedFlags').classList.remove('hidden');
-            document.getElementById('redFlagsList').innerHTML = ad.analysis.red_flags
-                .map(f => `<span class="px-3 py-1 bg-red-200 text-red-800 rounded-full text-sm">${f}</span>`)
-                .join('');
-        } else {
-            document.getElementById('selectedRedFlags').classList.add('hidden');
-        }
-
-        if (ad.analysis.top_attributes?.length > 0) {
-            document.getElementById('selectedTopAttrs').classList.remove('hidden');
-            document.getElementById('topAttrsList').innerHTML = ad.analysis.top_attributes
-                .map(a => `<span class="px-3 py-1 bg-green-200 text-green-800 rounded-full text-sm">${a}</span>`)
-                .join('');
-        } else {
-            document.getElementById('selectedTopAttrs').classList.add('hidden');
-        }
-
-        document.getElementById('selectedAd').classList.remove('hidden');
-        document.getElementById('selectedAd').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // Group by Category
-    function groupByCategory() {
-        const grouped = {};
-        ads.forEach(ad => {
-            if (!grouped[ad.category]) grouped[ad.category] = [];
-            grouped[ad.category].push(ad);
-        });
-        return grouped;
-    }
-
     // Update List View
     function updateListView() {
+        debugLog('📋 Update List View');
         if (ads.length === 0) {
             document.getElementById('emptyState').classList.remove('hidden');
             document.getElementById('adsList').classList.add('hidden');
@@ -734,70 +558,37 @@ Die KI könnte dann:
         document.getElementById('emptyState').classList.add('hidden');
         document.getElementById('adsList').classList.remove('hidden');
 
-        const grouped = groupByCategory();
+        const grouped = {};
+        ads.forEach(ad => {
+            if (!grouped[ad.category]) grouped[ad.category] = [];
+            grouped[ad.category].push(ad);
+        });
+
         const container = document.getElementById('categoriesContainer');
-        
         container.innerHTML = Object.entries(grouped).map(([cat, catAds]) => `
-            <div class="border-2 rounded-xl mb-4 overflow-hidden">
-                <button data-category="${cat}" class="category-toggle w-full flex justify-between items-center p-4 bg-gray-50 hover:bg-gray-100 active:bg-gray-200 touch-card">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl">${expandedCategories[cat] ? '📂' : '📁'}</span>
-                        <span class="font-bold text-left">${cat}</span>
-                        <span class="bg-blue-100 px-3 py-1 rounded-full text-sm font-bold">${catAds.length}</span>
-                    </div>
-                    <span class="text-2xl">${expandedCategories[cat] ? '▼' : '▶'}</span>
-                </button>
-                ${expandedCategories[cat] ? `
-                    <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                        ${catAds.map(ad => `
-                            <div class="border-2 rounded-xl p-4 touch-card">
-                                <div data-ad-id="${ad.id}" class="ad-card cursor-pointer mb-3">
-                                    <h3 class="font-bold text-lg">${ad.brand}</h3>
-                                    <p class="text-sm text-gray-600">${ad.category}</p>
-                                    <div class="flex items-center gap-2 mt-2">
-                                        <span class="text-green-600">📈</span>
-                                        <span class="text-xs">CTR: ${ad.ctr}</span>
-                                    </div>
-                                    ${ad.analysis.red_flags?.length > 0 ? `
-                                        <div class="flex gap-1 flex-wrap mt-2">
-                                            ${ad.analysis.red_flags.slice(0, 2).map(f => `
-                                                <span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">${f}</span>
-                                            `).join('')}
-                                        </div>
-                                    ` : ''}
-                                </div>
-                                <button data-delete-id="${ad.id}" class="delete-btn w-full px-4 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 font-bold touch-card">
-                                    🗑️ Löschen
-                                </button>
+            <div class="border-2 rounded-xl mb-4 p-4">
+                <h3 class="font-bold text-lg mb-3">${cat} (${catAds.length})</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    ${catAds.map(ad => `
+                        <div class="border-2 rounded-xl p-4">
+                            <h3 class="font-bold text-lg">${ad.brand}</h3>
+                            <p class="text-sm text-gray-600">${ad.category}</p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-xs">CTR: ${ad.ctr}</span>
                             </div>
-                        `).join('')}
-                    </div>
-                ` : ''}
+                            <button onclick="deleteAd(${ad.id})" class="mt-3 w-full px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 font-bold">
+                                🗑️ Löschen
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
             </div>
         `).join('');
-        
-        document.querySelectorAll('.category-toggle').forEach(btn => {
-            btn.addEventListener('click', function() {
-                toggleCategory(this.dataset.category);
-            });
-        });
-        
-        document.querySelectorAll('.ad-card').forEach(card => {
-            card.addEventListener('click', function() {
-                selectAd(parseInt(this.dataset.adId));
-            });
-        });
-        
-        document.querySelectorAll('.delete-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                deleteAd(parseInt(this.dataset.deleteId));
-            });
-        });
     }
 
     // Update Insights
     function updateInsights() {
+        debugLog('📊 Update Insights');
         if (ads.length === 0) {
             document.getElementById('stats-total').textContent = '0';
             document.getElementById('stats-categories').textContent = '0';
@@ -808,201 +599,11 @@ Die KI könnte dann:
 
         const categories = new Set(ads.map(ad => ad.category)).size;
         const avgRedFlags = (ads.reduce((sum, ad) => sum + (ad.analysis.red_flags?.length || 0), 0) / ads.length).toFixed(1);
-        
-        const ctrs = ads.map(ad => {
-            const match = (ad.ctr || '').match(/[\d.]+/);
-            return match ? parseFloat(match[0]) : 0;
-        });
-        const bestCtr = Math.max(...ctrs).toFixed(1) + '%';
 
         document.getElementById('stats-total').textContent = ads.length;
         document.getElementById('stats-categories').textContent = categories;
         document.getElementById('stats-redflags').textContent = avgRedFlags;
-        document.getElementById('stats-bestctr').textContent = bestCtr;
-
-        const redFlagCount = {};
-        ads.forEach(ad => {
-            (ad.analysis.red_flags || []).forEach(flag => {
-                redFlagCount[flag] = (redFlagCount[flag] || 0) + 1;
-            });
-        });
-
-        const topRedFlags = Object.entries(redFlagCount)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 5);
-
-        document.getElementById('topRedFlagsContainer').innerHTML = topRedFlags.length > 0
-            ? topRedFlags.map(([flag, count]) => `
-                <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
-                    <span class="font-medium">${flag}</span>
-                    <span class="px-3 py-1 bg-red-200 text-red-800 rounded-full text-sm font-bold">${count}x</span>
-                </div>
-            `).join('')
-            : '<p class="text-gray-500 text-sm">Keine Red Flags gefunden</p>';
-
-        const categoryData = {};
-        ads.forEach(ad => {
-            categoryData[ad.category] = (categoryData[ad.category] || 0) + 1;
-        });
-
-        if (categoryChart) categoryChart.destroy();
-        const ctxCat = document.getElementById('categoryChart').getContext('2d');
-        categoryChart = new Chart(ctxCat, {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(categoryData),
-                datasets: [{
-                    data: Object.values(categoryData),
-                    backgroundColor: [
-                        '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b',
-                        '#10b981', '#06b6d4', '#6366f1', '#f97316'
-                    ]
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { position: 'bottom' }
-                }
-            }
-        });
-
-        const attrCount = {};
-        ads.forEach(ad => {
-            (ad.analysis.top_attributes || []).forEach(attr => {
-                attrCount[attr] = (attrCount[attr] || 0) + 1;
-            });
-        });
-
-        const topAttrs = Object.entries(attrCount)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 8);
-
-        if (attributesChart) attributesChart.destroy();
-        const ctxAttr = document.getElementById('attributesChart').getContext('2d');
-        attributesChart = new Chart(ctxAttr, {
-            type: 'bar',
-            data: {
-                labels: topAttrs.map(([attr]) => attr),
-                datasets: [{
-                    label: 'Häufigkeit',
-                    data: topAttrs.map(([, count]) => count),
-                    backgroundColor: '#22c55e'
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: { beginAtZero: true }
-                }
-            }
-        });
-    }
-
-    // Initialize Matching Sliders
-    function initMatchingSliders() {
-        const createSlider = (attr, container) => {
-            const safeId = attr.replace(/[^a-z0-9_-]/gi, '_');
-            const div = document.createElement('div');
-            div.className = 'mb-4';
-            div.innerHTML = `
-                <div class="flex justify-between mb-2">
-                    <label class="text-sm font-medium text-gray-700">${attr}</label>
-                    <span class="text-sm font-bold text-blue-600" id="value-${safeId}">50</span>
-                </div>
-                <input 
-                    type="range" 
-                    id="slider-${safeId}" 
-                    min="0" 
-                    max="100" 
-                    value="50" 
-                    class="w-full"
-                >
-            `;
-            container.appendChild(div);
-
-            const slider = div.querySelector(`#slider-${safeId}`);
-            const valueLabel = div.querySelector(`#value-${safeId}`);
-            
-            slider.addEventListener('input', () => {
-                valueLabel.textContent = slider.value;
-            });
-        };
-
-        ATTRIBUTES.werte.forEach(attr => createSlider(attr, document.getElementById('werteSliders')));
-        ATTRIBUTES.emotional.forEach(attr => createSlider(attr, document.getElementById('emotionalSliders')));
-        ATTRIBUTES.aesthetik.forEach(attr => createSlider(attr, document.getElementById('aesthetikSliders')));
-    }
-
-    // Match Ads to User Profile
-    function matchAds() {
-        if (ads.length === 0) {
-            alert('❌ Keine Werbungen vorhanden! Analysiere zuerst einige Werbungen.');
-            return;
-        }
-
-        const userProfile = {};
-        [...ATTRIBUTES.werte, ...ATTRIBUTES.emotional, ...ATTRIBUTES.aesthetik].forEach(attr => {
-            const safeId = attr.replace(/[^a-z0-9_-]/gi, '_');
-            const slider = document.getElementById(`slider-${safeId}`);
-            if (slider) {
-                userProfile[attr] = parseInt(slider.value);
-            }
-        });
-
-        const matches = ads.map(ad => {
-            let matchScore = 0;
-            let matchCount = 0;
-
-            Object.keys(userProfile).forEach(attr => {
-                const userValue = userProfile[attr];
-                let adScore = null;
-                Object.values(ad.analysis.attributes || {}).forEach(group => {
-                    if (group && group[attr] !== undefined) {
-                        adScore = group[attr].score;
-                    }
-                });
-
-                if (adScore !== null) {
-                    const normalizedAdScore = (adScore + 100) / 2;
-                    const similarity = 100 - Math.abs(userValue - normalizedAdScore);
-                    matchScore += similarity;
-                    matchCount++;
-                }
-            });
-
-            return {
-                ad,
-                score: matchCount > 0 ? matchScore / matchCount : 0
-            };
-        });
-
-        matches.sort((a, b) => b.score - a.score);
-
-        const container = document.getElementById('matchResultsContainer');
-        container.innerHTML = matches.slice(0, 6).map(({ ad, score }) => `
-            <div class="border-2 rounded-xl p-4 ${score > 70 ? 'border-green-500 bg-green-50' : score > 50 ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}">
-                <div class="flex justify-between items-start mb-2">
-                    <h3 class="font-bold text-lg">${ad.brand}</h3>
-                    <span class="px-3 py-1 ${score > 70 ? 'bg-green-500' : score > 50 ? 'bg-blue-500' : 'bg-gray-500'} text-white rounded-full text-sm font-bold">
-                        ${score.toFixed(0)}%
-                    </span>
-                </div>
-                <p class="text-sm text-gray-600 mb-2">${ad.category}</p>
-                <p class="text-xs text-gray-500 mb-3">${(ad.analysis.summary || '').substring(0, 100)}...</p>
-                <div class="flex gap-2 flex-wrap">
-                    ${(ad.analysis.top_attributes || []).slice(0, 3).map(attr => `
-                        <span class="px-2 py-1 bg-white border border-gray-300 text-xs rounded-full">${attr}</span>
-                    `).join('')}
-                </div>
-            </div>
-        `).join('');
-
-        document.getElementById('matchEmptyState').classList.add('hidden');
-        document.getElementById('matchResults').classList.remove('hidden');
+        document.getElementById('stats-bestctr').textContent = 'N/A';
     }
 
     // Export JSON
@@ -1011,7 +612,7 @@ Die KI könnte dann:
             alert('❌ Keine Daten zum Exportieren!');
             return;
         }
-
+        debugLog(`📤 Exportiere ${ads.length} Ads`);
         const dataStr = JSON.stringify(ads, null, 2);
         const blob = new Blob([dataStr], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1019,14 +620,15 @@ Die KI könnte dann:
         a.href = url;
         a.download = 'werbung_analyse_' + new Date().toISOString().split('T')[0] + '.json';
         a.click();
-        alert('✅ JSON exportiert! (' + ads.length + ' Werbungen)\n\nSchicke die Datei an deinen Kollaborations-Partner!');
+        alert('✅ JSON exportiert!');
     }
 
-    // Import JSON with Merge
+    // Import JSON
     function importJSON() {
         const file = document.getElementById('importFile').files[0];
         if (!file) return;
 
+        debugLog('📥 Importiere JSON');
         const reader = new FileReader();
         reader.onload = function(e) {
             try {
@@ -1038,21 +640,23 @@ Die KI könnte dann:
 
                 const existingIds = new Set(ads.map(ad => ad.id));
                 const newAds = imported.filter(ad => !existingIds.has(ad.id));
-                
+
                 if (newAds.length === 0) {
-                    alert('ℹ️ Keine neuen Werbungen gefunden. Alle bereits vorhanden.');
+                    alert('ℹ️ Keine neuen Werbungen gefunden.');
                     return;
                 }
 
-                if (confirm(`${newAds.length} neue Werbungen gefunden.\n\nAktuell: ${ads.length}\nNeu: ${newAds.length}\nGesamt: ${ads.length + newAds.length}\n\nImportieren und mergen?`)) {
+                if (confirm(`${newAds.length} neue Werbungen importieren?`)) {
                     ads = [...ads, ...newAds];
                     saveAds();
-                    alert('✅ Import erfolgreich!\n\n' + newAds.length + ' neue Werbungen hinzugefügt.\nGesamt: ' + ads.length);
+                    debugLog(`✅ ${newAds.length} Ads importiert`);
+                    alert('✅ Import erfolgreich!');
                 }
             } catch (error) {
+                debugLog(`❌ Import Fehler: ${error.message}`);
                 alert('❌ Fehler beim Import: ' + error.message);
             }
-            
+
             document.getElementById('importFile').value = '';
         };
         reader.readAsText(file);
@@ -1065,25 +669,89 @@ Die KI könnte dann:
         else if (currentTab === 'insights') updateInsights();
     }
 
+    // AI Analysis (simplified demo)
+    function performAiAnalysis() {
+        debugLog('🤖 KI-Analyse gestartet');
+        const query = document.getElementById('aiQueryInput').value.trim();
+
+        if (!query) {
+            alert('❌ Bitte gib eine Frage ein!');
+            return;
+        }
+
+        if (ads.length === 0) {
+            alert('❌ Keine Werbedaten vorhanden!');
+            return;
+        }
+
+        const response = `🤖 Demo-Antwort für: "${query}"
+
+📊 Datenübersicht:
+- Gesamt Werbungen: ${ads.length}
+- Kategorien: ${new Set(ads.map(a => a.category)).size}
+
+💡 Dies ist eine Demo-Antwort. Mit einem echten API Key würde hier eine detaillierte KI-Analyse erscheinen.`;
+
+        document.getElementById('aiResponseText').textContent = response;
+        document.getElementById('aiResponseContainer').classList.remove('hidden');
+        debugLog('✅ KI-Antwort angezeigt');
+    }
+
     // Event Listeners
     document.addEventListener('DOMContentLoaded', function() {
-        init();
-        document.getElementById('saveKeyBtn').addEventListener('click', saveApiKey);
-        document.getElementById('skipKeyBtn').addEventListener('click', skipApiKey);
-        document.getElementById('showKeyBtn').addEventListener('click', showApiKeyModal);
-        document.getElementById('analyzeBtn').addEventListener('click', analyzeAd);
-        document.getElementById('exportBtn').addEventListener('click', exportJSON);
-        document.getElementById('clearBtn').addEventListener('click', clearAllData);
-        document.getElementById('importFile').addEventListener('change', importJSON);
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-        });
-        document.getElementById('matchBtn').addEventListener('click', matchAds);
-        document.getElementById('aiAnalyzeBtn').addEventListener('click', performAiAnalysis);
-        document.getElementById('closeAiResponse').addEventListener('click', () => {
-            document.getElementById('aiResponseContainer').classList.add('hidden');
-        });
+        debugLog('📱 DOM Content Loaded');
+
+        try {
+            // Buttons
+            document.getElementById('saveKeyBtn').addEventListener('click', saveApiKey);
+            debugLog('✅ saveKeyBtn event listener hinzugefügt');
+
+            document.getElementById('skipKeyBtn').addEventListener('click', skipApiKey);
+            debugLog('✅ skipKeyBtn event listener hinzugefügt');
+
+            document.getElementById('showKeyBtn').addEventListener('click', showApiKeyModal);
+            debugLog('✅ showKeyBtn event listener hinzugefügt');
+
+            document.getElementById('analyzeBtn').addEventListener('click', function() {
+                debugLog('🖱️ Analyze Button geklickt!');
+                analyzeAd();
+            });
+            debugLog('✅ analyzeBtn event listener hinzugefügt');
+
+            document.getElementById('exportBtn').addEventListener('click', exportJSON);
+            debugLog('✅ exportBtn event listener hinzugefügt');
+
+            document.getElementById('clearBtn').addEventListener('click', clearAllData);
+            debugLog('✅ clearBtn event listener hinzugefügt');
+
+            document.getElementById('importFile').addEventListener('change', importJSON);
+            debugLog('✅ importFile event listener hinzugefügt');
+
+            document.getElementById('aiAnalyzeBtn').addEventListener('click', performAiAnalysis);
+            debugLog('✅ aiAnalyzeBtn event listener hinzugefügt');
+
+            document.getElementById('closeAiResponse').addEventListener('click', () => {
+                document.getElementById('aiResponseContainer').classList.add('hidden');
+            });
+            debugLog('✅ closeAiResponse event listener hinzugefügt');
+
+            // Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+            debugLog('✅ Tab event listeners hinzugefügt');
+
+            // Init
+            init();
+
+        } catch (error) {
+            debugLog(`❌ Fehler beim Setup: ${error.message}`);
+            console.error('Setup error:', error);
+            alert('❌ Fehler beim Laden der App. Bitte Konsole prüfen.');
+        }
     });
+
+    debugLog('✅ Script vollständig geladen');
 </script>
 
 </body>
