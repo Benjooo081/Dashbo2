@@ -484,9 +484,178 @@
         try {
             let analysis;
             
-            // Immer Demo-Analyse für einfaches Testing
-            debugLog('🎭 Verwende Demo-Analyse');
-            analysis = generateDemoAnalysis(category, description);
+            if (apiKey) {
+                // Echte API-Analyse
+                debugLog('🔑 Verwende echten API Key');
+                try {
+                    const prompt = `Du musst mit einem validen JSON-Objekt antworten. KEINE zusätzlichen Texte, KEINE Erklärungen, KEINE Markdown-Formatierung.
+
+Analysiere diese Werbung und bewerte die wichtigsten Attribute auf einer Skala von -100 bis +100.
+
+Werbung:
+Brand: ${brand || 'Unbekannt'}
+Kategorie: ${category}
+CTR: ${ctr}
+Beschreibung: ${description}
+
+Antworte ausschließlich mit diesem JSON-Format:
+{
+  "summary": "Kurze Analyse-Zusammenfassung in 1-2 Sätzen",
+  "top_attributes": ["attr1", "attr2", "attr3"],
+  "red_flags": ["attr1", "attr2"],
+  "attributes": {
+    "werte": {
+      "nachhaltigkeit": {"score": 0, "type": "neutral", "reason": "kurz"},
+      "innovation": {"score": 70, "type": "strength", "reason": "kurz"}
+    },
+    "emotional": {
+      "vertrauen": {"score": 50, "type": "neutral", "reason": "kurz"}
+    },
+    "aesthetik": {
+      "professionell": {"score": 60, "type": "strength", "reason": "kurz"}
+    }
+  }
+}`;
+
+                    debugLog('📡 Sende API-Anfrage...');
+                    
+                    let response;
+                    try {
+                        response = await fetch('https://api.anthropic.com/v1/messages', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-api-key': apiKey,
+                                'anthropic-version': '2023-06-01'
+                            },
+                            body: JSON.stringify({
+                                model: 'claude-sonnet-4-20250514',
+                                max_tokens: 3000,
+                                messages: [{role: 'user', content: prompt}]
+                            })
+                        });
+                    } catch (fetchError) {
+                        debugLog(`❌ Fetch Error: ${fetchError.message}`);
+                        throw new Error(`Netzwerkfehler: ${fetchError.message}`);
+                    }
+
+                    debugLog(`📡 Response Status: ${response.status}`);
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        debugLog(`❌ API Error Response: ${errorText.substring(0, 200)}`);
+                        throw new Error(`API Fehler (${response.status}): ${errorText.substring(0, 100)}`);
+                    }
+
+                    const data = await response.json();
+                    debugLog('📦 API Response erhalten');
+                    
+                    // Defensive Checks
+                    if (!data) {
+                        throw new Error('Keine Daten von API erhalten');
+                    }
+                    
+                    debugLog(`📦 Response keys: ${Object.keys(data).join(', ')}`);
+
+                    if (data.error) {
+                        debugLog(`❌ API Error in response: ${JSON.stringify(data.error)}`);
+                        throw new Error(data.error.message || 'API Error');
+                    }
+
+                    let text = '';
+                    
+                    // Prüfe verschiedene mögliche Response-Strukturen
+                    if (data.content && Array.isArray(data.content)) {
+                        debugLog(`📦 content ist Array mit ${data.content.length} Elementen`);
+                        
+                        if (data.content.length > 0 && data.content[0]) {
+                            const firstContent = data.content[0];
+                            debugLog(`📦 Erstes Element: type=${firstContent.type}`);
+                            
+                            if (firstContent.text) {
+                                text = firstContent.text;
+                            } else if (typeof firstContent === 'string') {
+                                text = firstContent;
+                            } else {
+                                debugLog(`⚠️ Unerwarteter content type: ${JSON.stringify(firstContent).substring(0, 100)}`);
+                            }
+                        }
+                    } else if (data.completion) {
+                        // Alte API-Version
+                        text = data.completion;
+                        debugLog('📦 Verwende data.completion');
+                    } else if (typeof data === 'string') {
+                        text = data;
+                        debugLog('📦 Response ist direkt String');
+                    } else {
+                        debugLog(`⚠️ Unerwartete Response-Struktur:`);
+                        debugLog(JSON.stringify(data).substring(0, 300));
+                    }
+
+                    debugLog(`📝 Text erhalten (${text.length} Zeichen)`);
+                    
+                    if (!text || text.length === 0) {
+                        throw new Error('Leere Antwort von API');
+                    }
+                    
+                    debugLog(`📝 Voller Text:`);
+                    debugLog(text);
+
+                    // Extrahiere JSON - versuche verschiedene Methoden
+                    let jsonText = text;
+                    
+                    // Methode 1: Suche nach JSON-Block in Backticks
+                    const codeBlockMatch = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+                    if (codeBlockMatch) {
+                        jsonText = codeBlockMatch[1];
+                        debugLog('✓ JSON in Code-Block gefunden');
+                    } else {
+                        // Methode 2: Suche nach dem ersten { bis zum letzten }
+                        const firstBrace = text.indexOf('{');
+                        const lastBrace = text.lastIndexOf('}');
+                        debugLog(`🔍 Suche Klammern: first=${firstBrace}, last=${lastBrace}`);
+                        
+                        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                            jsonText = text.substring(firstBrace, lastBrace + 1);
+                            debugLog('✓ JSON via Klammern extrahiert');
+                        } else {
+                            debugLog('⚠️ Kein JSON-Format erkannt, verwende ganzen Text');
+                        }
+                    }
+                    
+                    debugLog('🔧 Versuche JSON zu parsen...');
+                    debugLog(`🔧 JSON Text (Länge ${jsonText.length}):`);
+                    debugLog(jsonText.substring(0, 500));
+                    
+                    try {
+                        analysis = JSON.parse(jsonText);
+                        debugLog('✅ JSON erfolgreich geparst!');
+                        debugLog(`✅ Keys: ${Object.keys(analysis).join(', ')}`);
+                    } catch (parseError) {
+                        debugLog(`❌ JSON Parse Fehler: ${parseError.message}`);
+                        debugLog(`❌ Problematischer Text: ${jsonText.substring(0, 200)}`);
+                        throw new Error(`JSON Parse Error: ${parseError.message}`);
+                    }
+                    
+                    debugLog('✅ Echte API-Analyse erfolgreich!');
+
+                } catch (apiError) {
+                    debugLog(`❌ API Fehler: ${apiError.message}`);
+                    debugLog(`❌ Error Stack: ${apiError.stack || 'N/A'}`);
+                    
+                    // Zeige mehr Details wenn JSON-Parse-Fehler
+                    if (apiError instanceof SyntaxError) {
+                        debugLog('❌ JSON Parse Error - möglicherweise kein valides JSON in der Antwort');
+                    }
+                    
+                    alert(`❌ API Fehler: ${apiError.message}\n\nVerwende Demo-Modus stattdessen.`);
+                    analysis = generateDemoAnalysis(category, description);
+                }
+            } else {
+                // Demo-Analyse
+                debugLog('🎭 Verwende Demo-Analyse (kein API Key)');
+                analysis = generateDemoAnalysis(category, description);
+            }
 
             const newAd = {
                 id: Date.now(),
@@ -669,8 +838,8 @@
         else if (currentTab === 'insights') updateInsights();
     }
 
-    // AI Analysis (simplified demo)
-    function performAiAnalysis() {
+    // AI Analysis
+    async function performAiAnalysis() {
         debugLog('🤖 KI-Analyse gestartet');
         const query = document.getElementById('aiQueryInput').value.trim();
 
@@ -684,17 +853,115 @@
             return;
         }
 
-        const response = `🤖 Demo-Antwort für: "${query}"
+        const btn = document.getElementById('aiAnalyzeBtn');
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>Analysiere...</span>';
+
+        try {
+            let response;
+            
+            if (apiKey) {
+                debugLog('🔑 Verwende echten API Key für KI-Analyse');
+                
+                try {
+                    const dataContext = JSON.stringify({
+                        total_ads: ads.length,
+                        categories: [...new Set(ads.map(a => a.category))],
+                        all_ads: ads.map(ad => ({
+                            id: ad.id,
+                            brand: ad.brand,
+                            category: ad.category,
+                            ctr: ad.ctr,
+                            summary: ad.analysis.summary,
+                            red_flags: ad.analysis.red_flags,
+                            top_attributes: ad.analysis.top_attributes
+                        }))
+                    }, null, 2);
+
+                    const prompt = `Du bist ein Datenanalyst für Werbedaten. Analysiere die folgenden Werbedaten und beantworte die Nutzeranfrage präzise und detailliert.
+
+Werbedaten:
+${dataContext}
+
+Nutzeranfrage: ${query}
+
+Gib eine strukturierte, detaillierte Analyse mit konkreten Zahlen, Trends und Insights.`;
+
+                    debugLog('📡 Sende KI-Analyse-Anfrage...');
+
+                    const apiResponse = await fetch('https://api.anthropic.com/v1/messages', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-api-key': apiKey,
+                            'anthropic-version': '2023-06-01'
+                        },
+                        body: JSON.stringify({
+                            model: 'claude-sonnet-4-20250514',
+                            max_tokens: 4000,
+                            messages: [{role: 'user', content: prompt}]
+                        })
+                    });
+
+                    debugLog(`📡 Response Status: ${apiResponse.status}`);
+
+                    if (!apiResponse.ok) {
+                        const errorText = await apiResponse.text();
+                        debugLog(`❌ API Error: ${errorText}`);
+                        throw new Error(`API Fehler (${apiResponse.status})`);
+                    }
+
+                    const data = await apiResponse.json();
+
+                    if (data.error) {
+                        throw new Error(data.error.message || 'API Error');
+                    }
+
+                    if (data.content && Array.isArray(data.content) && data.content[0]) {
+                        response = data.content[0].text;
+                    } else {
+                        throw new Error('Unerwartetes Antwortformat');
+                    }
+
+                    debugLog('✅ Echte KI-Analyse erfolgreich!');
+
+                } catch (apiError) {
+                    debugLog(`❌ API Fehler: ${apiError.message}`);
+                    response = `❌ API Fehler: ${apiError.message}
+
+Verwende Demo-Modus stattdessen:
+
+🤖 Demo-Antwort für: "${query}"
+
+📊 Datenübersicht:
+- Gesamt Werbungen: ${ads.length}
+- Kategorien: ${new Set(ads.map(a => a.category)).size}
+
+💡 Bitte überprüfe deinen API Key oder nutze den Demo-Modus.`;
+                }
+            } else {
+                debugLog('🎭 Verwende Demo-Analyse (kein API Key)');
+                response = `🤖 Demo-Antwort für: "${query}"
 
 📊 Datenübersicht:
 - Gesamt Werbungen: ${ads.length}
 - Kategorien: ${new Set(ads.map(a => a.category)).size}
 
 💡 Dies ist eine Demo-Antwort. Mit einem echten API Key würde hier eine detaillierte KI-Analyse erscheinen.`;
+            }
 
-        document.getElementById('aiResponseText').textContent = response;
-        document.getElementById('aiResponseContainer').classList.remove('hidden');
-        debugLog('✅ KI-Antwort angezeigt');
+            document.getElementById('aiResponseText').textContent = response;
+            document.getElementById('aiResponseContainer').classList.remove('hidden');
+            debugLog('✅ KI-Antwort angezeigt');
+
+        } catch (error) {
+            debugLog(`❌ Unerwarteter Fehler: ${error.message}`);
+            alert(`❌ Fehler: ${error.message}`);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+        }
     }
 
     // Event Listeners
